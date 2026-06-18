@@ -1,450 +1,921 @@
 <!DOCTYPE html>
+
 <html lang="ja">
+
 <head>
+
   <meta charset="UTF-8">
+
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
   <title>教えて！エコっぴ 住宅ローンシミュレーター</title>
+
   
+
   <!-- React & ReactDOM -->
+
   <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+
   <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+
   
+
   <!-- Babel -->
-  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+
+  <script src="https://unpkg.com/@babel/standalone@7.25.6/babel.min.js"></script>
+
   
+
   <!-- Tailwind CSS -->
+
   <script src="https://cdn.tailwindcss.com"></script>
+
   
+
   <style>
+
     body {
+
       background-color: #fffbeb; /* 薄いクリーム色 (amber-50相当) */
+
       -webkit-tap-highlight-color: transparent;
+
     }
+
     
+
     /* スマホアプリ風のスライダーデザイン */
+
     input[type="range"] {
+
       -webkit-appearance: none;
+
       width: 100%;
+
       height: 8px;
+
       background: #e7e5e4; /* stone-200 */
+
       border-radius: 4px;
+
       outline: none;
+
     }
+
     input[type="range"]::-webkit-slider-thumb {
+
       -webkit-appearance: none;
+
       appearance: none;
+
       width: 28px;
+
       height: 28px;
+
       border-radius: 50%;
+
       background: #10b981; /* emerald-500 */
+
       cursor: pointer;
+
       box-shadow: 0 2px 6px rgba(0,0,0,0.15);
+
       border: 2px solid #ffffff;
+
     }
+
     input[type="range"]::-moz-range-thumb {
+
       width: 28px;
+
       height: 28px;
+
       border-radius: 50%;
+
       background: #10b981;
+
       cursor: pointer;
+
       box-shadow: 0 2px 6px rgba(0,0,0,0.15);
+
       border: 2px solid #ffffff;
+
     }
+
+
 
     /* ふんわり表示アニメーション */
+
     @keyframes fadeIn {
+
       from { opacity: 0; transform: translateY(10px); }
+
       to { opacity: 1; transform: translateY(0); }
+
     }
+
     .animate-fade-in {
+
       animation: fadeIn 0.4s ease-out forwards;
+
     }
+
   </style>
+
 </head>
+
 <body>
+
   <div id="root"></div>
 
-  <script type="text/babel">
+
+
+  <script type="text/babel" data-presets="env,react" data-type="text/javascript">
+
     const { useState, useMemo } = React;
 
+
+
     // --- アイコン・ロゴコンポーネント ---
+
     const PiggyBank = ({ className }) => (<svg className={className} xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M19 5c-1.5 0-2.8 1.4-3 2-3.5-1.5-11-.3-11 5 0 1.8 0 3 2 4.5V20h4v-2h3v2h4v-4c1-.5 1.5-1 2-1.5L20 13c0-1-1.5-3-2-3.5-1-1-1-2-1-2z"/><path d="M2 9v1c0 1.1.9 2 2 2h1"/><path d="M16 11h.01"/></svg>);
+
     const CheckCircle2 = ({ className }) => (<svg className={className} xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></svg>);
+
     const AlertCircle = ({ className }) => (<svg className={className} xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" x2="12" y1="8" y2="12"/><line x1="12" x2="12.01" y1="16" y2="16"/></svg>);
 
+
+
     // --- エコっぴアイコン（完全にSVGで埋め込み、外部ファイルに依存しない） ---
+
     const EcoppiIcon = ({ className }) => (
+
       <svg className={className} viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+
         <g transform="translate(0, 3)">
+
           {/* 影 */}
+
           <ellipse cx="45" cy="85" rx="16" ry="2.5" fill="#a0a0a0" />
+
           
+
           {/* 胴体と手足 */}
+
           <path d="M 40 60 
+
                    C 30 60 30 72 34 72 
+
                    C 38 72 38 65 40 65 
+
                    L 40 82 
+
                    C 40 88 48 88 50 82 
+
                    C 52 88 60 88 60 82 
+
                    L 60 65 
+
                    C 62 65 62 72 66 72 
+
                    C 70 72 70 60 60 60 Z" 
+
                 fill="#79c394" stroke="#111" strokeWidth="2.5" strokeLinejoin="round" strokeLinecap="round"/>
+
           
+
           {/* ポケット */}
+
           <path d="M 43 72 C 43 78 57 78 57 72 Z" fill="#12644d" stroke="#111" strokeWidth="2" strokeLinejoin="round"/>
 
+
+
           {/* アンテナの棒 */}
+
           <line x1="72" y1="35" x2="82" y2="22" stroke="#111" strokeWidth="2.5" strokeLinecap="round"/>
 
+
+
           {/* 頭の雲 */}
+
           <path d="M 28 62 
+
                    C 8 62 8 40 20 34 
+
                    C 25 15 50 15 56 24 
+
                    C 66 16 85 22 85 36 
+
                    C 98 42 94 62 80 62 
+
                    Z" 
+
                 fill="#ffffff" stroke="#111" strokeWidth="3" strokeLinejoin="round"/>
+
           
+
           {/* アンテナの球 */}
+
           <circle cx="84" cy="18" r="4.5" fill="#ffffff" stroke="#111" strokeWidth="2.5" />
+
           
+
           {/* 顔の緑部分 */}
+
           <path d="M 42 42 C 38 30 62 30 58 42 C 64 54 60 62 50 62 C 40 62 36 54 42 42 Z" 
+
                 fill="#79c394" stroke="#111" strokeWidth="2.5" strokeLinejoin="round"/>
+
           
+
           {/* 目 */}
+
           <circle cx="45" cy="43" r="4.5" fill="#ffffff" stroke="#111" strokeWidth="2" />
+
           <circle cx="54" cy="43" r="4.5" fill="#ffffff" stroke="#111" strokeWidth="2" />
+
           <circle cx="45" cy="43" r="1.5" fill="#111" />
+
           <circle cx="54" cy="43" r="1.5" fill="#111" />
+
           
+
           {/* 眉毛 */}
+
           <rect x="40" y="32" width="7" height="3.5" rx="1.75" fill="#79c394" stroke="#111" strokeWidth="2" transform="rotate(-15 43 33)" />
+
           <rect x="52" y="32" width="7" height="3.5" rx="1.75" fill="#79c394" stroke="#111" strokeWidth="2" transform="rotate(15 55 33)" />
 
+
+
           {/* 口 */}
+
           <ellipse cx="49.5" cy="53" rx="3" ry="5.5" fill="#111" />
+
           <path d="M 46.5 55 C 46.5 59 52.5 59 52.5 55 Z" fill="#ee65b7" />
+
         </g>
+
       </svg>
+
     );
+
+
 
     // 外部画像ファイルに依存しないよう、SVGデータとしてロゴを作成して埋め込み
+
     const EcoHouseLogo = ({ className }) => (
+
       <svg className={className} viewBox="0 0 160 40" xmlns="http://www.w3.org/2000/svg">
+
         <text x="50" y="12" fontFamily="sans-serif" fontSize="8" letterSpacing="1" fill="#333">らしく、自由に。</text>
+
         <text x="50" y="32" fontFamily="serif" fontSize="22" letterSpacing="1" fill="#111">ecohouse</text>
+
         <g transform="translate(0, 5) scale(1.2)">
+
           <line x1="5" y1="22" x2="40" y2="22" stroke="#111" strokeWidth="1.2" strokeLinecap="round" />
+
           <path d="M 8,22 C 5,12 15,8 20,12 C 25,6 32,8 35,14 C 38,18 38,22 38,22" fill="none" stroke="#111" strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round" />
+
           <rect x="22" y="14" width="5" height="8" fill="none" stroke="#111" strokeWidth="1.2" />
+
           <circle cx="26" cy="18" r="0.5" fill="#111" />
+
           <circle cx="35" cy="6" r="2.5" fill="none" stroke="#111" strokeWidth="1.2" />
+
         </g>
+
       </svg>
+
     );
 
+
+
     // --- 数理計算ユーティリティ ---
+
     // 月々の支払額から借入可能額(現在価値)を計算
+
     const calculatePV = (ratePercent, years, pmt) => {
+
       const r = ratePercent / 100 / 12;
+
       const nper = years * 12;
+
+      if (r === 0) return pmt * nper;
+
       return pmt * ((1 - Math.pow(1 + r, -nper)) / r);
+
     };
+
+
 
     // 借入額から月々の支払額を計算
+
     const calculatePMT = (ratePercent, years, pv) => {
+
       const r = ratePercent / 100 / 12;
+
       const nper = years * 12;
+
+      if (r === 0) return pv / nper;
+
       return (pv * r) / (1 - Math.pow(1 + r, -nper));
+
     };
+
+
 
     const formatCurrency = (amount) => {
+
       return Math.round(amount).toLocaleString();
+
     };
+
+
 
     // 小数点第1位まで表示用（月々の概算など）
+
     const formatCurrencyFloat = (amount) => {
+
       return (Math.round(amount * 10) / 10).toLocaleString(undefined, { minimumFractionDigits: 0, maximumFractionDigits: 1 });
+
     };
 
+
+
     function App() {
+
       // --- State: 入力項目（スマホで手軽にいじれるように初期値を設定） ---
+
       const [income, setIncome] = useState(500); // 世帯年収(万円)
+
       const [rent, setRent] = useState(8);       // 現在の家賃(万円/月)
+
       const [showResult, setShowResult] = useState(false); // 結果の表示フラグ
 
+
+
       // 固定条件（一般向けの概算用）
+
       const interestRate = 1.0; // 金利 1.0%
+
       const loanYears = 35;     // 返済期間 35年
 
+
+
       // --- 計算ロジック ---
+
       const resultData = useMemo(() => {
+
         // 1. 総予算（借入可能額）
+
         // 今の家賃をそのまま月々の支払いに充てた場合の借入可能額
+
         const maxLoan = calculatePV(interestRate, loanYears, rent);
 
+
+
         // 2. 返済負担率チェック（年収に対する年間返済額の割合）
+
         const yearlyPayment = rent * 12;
+
         const burdenRate = (yearlyPayment / income) * 100;
+
         
+
         let burdenStatus = { text: "", colorClass: "", icon: null };
+
         if (burdenRate <= 20) {
+
           burdenStatus = { text: "とてもゆとりのある計画です", colorClass: "bg-emerald-50 text-emerald-700 border-emerald-200", icon: CheckCircle2 };
+
         } else if (burdenRate <= 25) {
+
           burdenStatus = { text: "無理のない標準的な計画です", colorClass: "bg-blue-50 text-blue-700 border-blue-200", icon: CheckCircle2 };
+
         } else {
+
           burdenStatus = { text: "少し予算を抑えると安心です", colorClass: "bg-orange-50 text-orange-700 border-orange-200", icon: AlertCircle };
+
         }
+
+
 
         // 3. 住宅ローン減税の計算（既存住宅・その他の住宅）
+
         // 条件：借入限度額2000万円、控除期間10年間、控除率0.7%
+
         let balance = maxLoan;
+
         let totalTaxReturn = 0;
 
+
+
         for (let year = 1; year <= 10; year++) {
+
           // 1年分の返済シミュレーション（残高を減らす）
+
           for (let m = 0; m < 12; m++) {
+
             const interest = balance * (interestRate / 100 / 12);
+
             const principal = rent - interest;
+
             balance -= principal;
+
           }
+
           // 年末残高（最大2000万円）の0.7%が還付額
+
           const eligibleBalance = Math.min(Math.max(balance, 0), 2000);
+
           const taxReturn = eligibleBalance * 0.007; 
+
           totalTaxReturn += taxReturn;
+
         }
 
+
+
         // 4. 年収ベースの適正予算（7倍、8倍、9倍）
+
         const budgetLow = income * 7;
+
         const budgetMid = income * 8;
+
         const budgetHigh = income * 9;
+
         const pmtLow = calculatePMT(interestRate, loanYears, budgetLow);
+
         const pmtMid = calculatePMT(interestRate, loanYears, budgetMid);
+
         const pmtHigh = calculatePMT(interestRate, loanYears, budgetHigh);
 
+
+
         return {
+
           maxLoan,
+
           totalTaxReturn,
+
           burdenRate,
+
           burdenStatus,
+
           budgetLow,
+
           budgetMid,
+
           budgetHigh,
+
           pmtLow,
+
           pmtMid,
+
           pmtHigh
+
         };
+
       }, [income, rent]);
 
+
+
       return (
+
         <div className="flex flex-col min-h-screen">
+
           {/* ヘッダーエリア */}
+
           <header className="bg-white px-4 py-3 shadow-sm sticky top-0 z-10">
+
             <div className="max-w-md mx-auto flex items-center">
+
               <EcoHouseLogo className="h-8 w-auto text-stone-800 flex-shrink-0" />
+
               <div className="ml-3 pl-3 border-l-2 border-stone-200 flex items-center gap-2">
+
                 <EcoppiIcon className="w-10 h-10 -my-2 flex-shrink-0" />
+
                 <div className="text-xs font-bold text-stone-500 leading-tight mt-1">
+
                   <span className="text-base text-stone-800">教えて！エコっぴ</span><br/>
+
                   <span className="text-[10px] text-stone-400 font-normal">住宅ローンシミュレーター</span>
+
                 </div>
+
               </div>
+
             </div>
+
           </header>
 
+
+
           {/* メインコンテンツ（スマホ幅に最適化） */}
+
           <main className="flex-1 max-w-md w-full mx-auto p-4 space-y-6 pb-12">
+
             
+
             {!showResult ? (
+
               // --- 入力画面 ---
+
               <div className="space-y-6 animate-fade-in">
+
                 <div className="text-center pt-2 pb-4">
+
                   <h1 className="text-xl font-bold text-stone-800">今の家賃で、いくらの家が買える？</h1>
+
                   <p className="text-xs text-stone-500 mt-2">スライダーを動かして確認してみるっぴ！</p>
+
                 </div>
+
+
 
                 {/* 入力エリア（カード） */}
+
                 <div className="bg-white p-6 rounded-3xl shadow-sm border border-stone-100">
+
                   {/* 世帯年収 */}
+
                   <div className="mb-8">
+
                     <div className="flex justify-between items-end mb-3">
+
                       <label className="text-sm font-bold text-stone-700">世帯年収</label>
+
                       <div className="text-right">
+
                         <span className="text-2xl font-bold text-stone-800">{income}</span>
+
                         <span className="text-sm text-stone-500 ml-1">万円</span>
+
                       </div>
+
                     </div>
+
                     <input 
+
                       type="range" 
+
                       min="300" max="2000" step="50" 
+
                       value={income} 
+
                       onChange={(e) => setIncome(Number(e.target.value))} 
+
                     />
+
                   </div>
+
+
 
                   {/* 現在の家賃 */}
+
                   <div>
+
                     <div className="flex justify-between items-end mb-3">
+
                       <label className="text-sm font-bold text-stone-700">現在の家賃（月額）</label>
+
                       <div className="text-right">
+
                         <span className="text-2xl font-bold text-stone-800">{rent}</span>
+
                         <span className="text-sm text-stone-500 ml-1">万円</span>
+
                       </div>
+
                     </div>
+
                     <input 
+
                       type="range" 
+
                       min="5" max="30" step="1" 
+
                       value={rent} 
+
                       onChange={(e) => setRent(Number(e.target.value))} 
+
                     />
+
                   </div>
+
                 </div>
+
+
 
                 {/* 結果を見るボタン */}
+
                 <button 
+
                   onClick={() => {
+
                     setShowResult(true);
+
                     window.scrollTo({ top: 0, behavior: 'smooth' });
+
                   }}
+
                   className="w-full bg-orange-500 text-white font-bold text-lg py-4 rounded-2xl shadow-md hover:bg-orange-600 transition-colors"
+
                 >
+
                   結果を見る
+
                 </button>
+
               </div>
+
             ) : (
+
               // --- 結果画面 ---
+
               <div className="space-y-6">
+
                 <div className="text-center pt-2 pb-2 animate-fade-in">
+
                   <h2 className="text-xl font-bold text-stone-800">シミュレーション結果</h2>
+
                 </div>
+
+
 
                 {/* 結果エリア：総予算 */}
+
                 <div className="bg-emerald-600 text-white p-6 rounded-3xl shadow-md text-center relative overflow-hidden animate-fade-in" style={{animationDelay: '0.1s'}}>
+
                   {/* 背景の装飾 */}
+
                   <div className="absolute top-0 right-0 -mr-8 -mt-8 w-32 h-32 rounded-full bg-emerald-500 opacity-50 blur-2xl"></div>
+
                   
+
                   <p className="text-emerald-100 text-sm font-medium mb-2 relative z-10">無理のない物件＋リノベ総予算</p>
+
                   <div className="flex justify-center items-baseline gap-1 relative z-10">
+
                     <span className="text-5xl font-black tracking-tight">{formatCurrency(resultData.maxLoan)}</span>
+
                     <span className="text-xl font-medium">万円</span>
+
                   </div>
+
                   
+
                   <div className="mt-5 pt-4 border-t border-emerald-500/50 flex justify-between items-center text-sm relative z-10">
+
                     <span className="text-emerald-100">月々の支払い</span>
+
                     <span className="font-bold text-lg">{rent} 万円</span>
+
                   </div>
+
                   <p className="text-[10px] text-emerald-200 mt-2 text-right relative z-10">※金利1.0%、35年返済で試算</p>
+
                 </div>
+
+
 
                 {/* 返済負担率の判定（年収と家賃のバランス） */}
+
                 <div className={`p-4 rounded-2xl border flex items-center gap-3 animate-fade-in ${resultData.burdenStatus.colorClass}`} style={{animationDelay: '0.2s'}}>
+
                   <resultData.burdenStatus.icon className="w-6 h-6 flex-shrink-0" />
+
                   <div>
+
                     <p className="text-sm font-bold">{resultData.burdenStatus.text}</p>
+
                     <p className="text-xs opacity-80 mt-0.5">年収に対する返済負担率: {resultData.burdenRate.toFixed(1)}%</p>
+
                   </div>
+
                 </div>
+
+
 
                 {/* 年収ベースの適正予算 */}
+
                 <div className="bg-white p-5 rounded-3xl shadow-sm border border-stone-100 relative overflow-hidden animate-fade-in" style={{animationDelay: '0.25s'}}>
+
                   <h3 className="text-sm font-bold text-stone-800 mb-2">年収からみた適正予算の目安</h3>
+
                   <p className="text-xs text-stone-600 mb-4 leading-relaxed">
+
                     世帯年収{income}万円の場合、お客様の適正予算は<span className="font-bold text-stone-800 text-sm mx-1">{formatCurrency(resultData.budgetLow)}〜{formatCurrency(resultData.budgetHigh)}</span>万円（年収の7〜9倍）が目安となります。
+
                   </p>
 
+
+
                   <div className="space-y-2">
+
                     <div className="flex items-center justify-between p-3 bg-emerald-50 rounded-2xl border border-emerald-100">
+
                       <div>
+
                         <span className="text-[11px] font-bold text-emerald-700 block mb-0.5">余裕、無理のない</span>
+
                         <span className="text-xs font-bold text-emerald-800">{formatCurrency(resultData.budgetLow)} <span className="text-[10px] font-normal">万円</span></span>
+
                       </div>
+
                       <div className="text-right">
+
                         <span className="text-[10px] text-stone-500">月々約</span>
+
                         <span className="text-lg font-bold text-emerald-700 mx-0.5">{formatCurrencyFloat(resultData.pmtLow)}</span>
+
                         <span className="text-[10px] text-stone-500">万円</span>
+
                       </div>
+
                     </div>
+
+
 
                     <div className="flex items-center justify-between p-3 bg-blue-50 rounded-2xl border border-blue-100">
+
                       <div>
+
                         <span className="text-[11px] font-bold text-blue-700 block mb-0.5">ちょうどいい</span>
+
                         <span className="text-xs font-bold text-blue-800">{formatCurrency(resultData.budgetMid)} <span className="text-[10px] font-normal">万円</span></span>
+
                       </div>
+
                       <div className="text-right">
+
                         <span className="text-[10px] text-stone-500">月々約</span>
+
                         <span className="text-lg font-bold text-blue-700 mx-0.5">{formatCurrencyFloat(resultData.pmtMid)}</span>
+
                         <span className="text-[10px] text-stone-500">万円</span>
+
                       </div>
+
                     </div>
+
+
 
                     <div className="flex items-center justify-between p-3 bg-orange-50 rounded-2xl border border-orange-100">
+
                       <div>
+
                         <span className="text-[11px] font-bold text-orange-700 block mb-0.5">少し抑えたほうが良い</span>
+
                         <span className="text-xs font-bold text-orange-800">{formatCurrency(resultData.budgetHigh)} <span className="text-[10px] font-normal">万円</span></span>
+
                       </div>
+
                       <div className="text-right">
+
                         <span className="text-[10px] text-stone-500">月々約</span>
+
                         <span className="text-lg font-bold text-orange-700 mx-0.5">{formatCurrencyFloat(resultData.pmtHigh)}</span>
+
                         <span className="text-[10px] text-stone-500">万円</span>
+
                       </div>
+
                     </div>
+
                   </div>
+
                   <p className="text-[10px] text-stone-400 mt-3 text-right">※金利1.0%、35年返済で試算</p>
+
                 </div>
+
+
 
                 {/* 結果エリア：住宅ローン減税 */}
+
                 <div className="bg-white p-5 rounded-3xl shadow-sm border border-amber-100 relative overflow-hidden animate-fade-in" style={{animationDelay: '0.3s'}}>
+
                   <div className="absolute top-0 right-0 w-16 h-16 bg-white rounded-bl-full -z-0"></div>
+
                   
+
                   <div className="flex items-start gap-4 relative z-10">
+
                     <div className="bg-amber-100 p-3 rounded-2xl flex-shrink-0">
+
                       <PiggyBank className="w-6 h-6 text-amber-600" />
+
                     </div>
+
                     <div>
+
                       <h3 className="text-sm font-bold text-stone-800 mb-1">住宅ローン減税でお得に！</h3>
+
                       <p className="text-[11px] text-stone-500 mb-3 leading-relaxed">
+
                         中古住宅のリノベーションでも、10年間で最大以下の金額が所得税や住民税から戻ってきます。
+
                       </p>
+
                       
+
                       <div className="flex items-baseline gap-1 mb-2">
+
                         <span className="text-stone-500 text-sm font-bold">最大</span>
+
                         <span className="text-3xl font-extrabold text-amber-500">{formatCurrency(resultData.totalTaxReturn)}</span>
+
                         <span className="text-sm font-medium text-stone-600">万円 還付</span>
+
                       </div>
+
                     </div>
+
                   </div>
+
+
 
                   <div className="mt-2 bg-stone-50 p-3 rounded-xl border border-stone-100">
+
                     <p className="text-[10px] text-stone-400 leading-relaxed">
+
                       ※既存住宅・その他の住宅（借入限度額2,000万円）、控除率0.7%、控除期間10年間で試算した目安です。<br/>
+
                       ※実際の減税額は、お客様が納める所得税・住民税の額が上限となります。
+
                     </p>
+
                   </div>
+
                 </div>
 
+
+
                 {/* はじめに戻るボタン */}
+
                 <button 
+
                   onClick={() => {
+
                     setShowResult(false);
+
                     window.scrollTo({ top: 0, behavior: 'smooth' });
+
                   }}
+
                   className="w-full bg-orange-500 text-white font-bold text-lg py-4 rounded-2xl shadow-md hover:bg-orange-600 transition-colors animate-fade-in mt-4"
+
                   style={{animationDelay: '0.4s'}}
+
                 >
+
                   はじめに戻る
+
                 </button>
+
               </div>
+
             )}
 
+
+
           </main>
+
         </div>
+
       );
+
     }
 
-    const root = ReactDOM.createRoot(document.getElementById('root'));
-    root.render(<App />);
+
+
+    // Render.com 上で白画面になった場合に原因を確認しやすくするため、
+    // React の描画処理を try/catch で囲んでいます。
+    const rootElement = document.getElementById('root');
+
+    try {
+      if (!rootElement) {
+        throw new Error('描画先の #root が見つかりません。');
+      }
+
+      const root = ReactDOM.createRoot(rootElement);
+      root.render(<App />);
+    } catch (error) {
+      console.error('アプリの描画に失敗しました:', error);
+      rootElement.innerHTML = `
+        <div style="padding: 24px; font-family: sans-serif; color: #b91c1c;">
+          <h1 style="font-size: 20px; font-weight: bold;">アプリの読み込みに失敗しました</h1>
+          <p>Console に表示されているエラーを確認してください。</p>
+          <pre style="white-space: pre-wrap; background: #fee2e2; padding: 12px; border-radius: 8px;">${error.message}</pre>
+        </div>
+      `;
+    }
+
   </script>
+
 </body>
+
 </html>
